@@ -103,9 +103,9 @@ export default function Home() {
               </span>
             </div>
             <div className="feature-date">
-              <strong>05</strong>
+              <strong>25</strong>
               <span>
-                SEP
+                DEC
                 <br />
                 2026
               </span>
