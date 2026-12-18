@@ -6,6 +6,7 @@ import {
   readFromLocalStorage,
   saveToLocalStorage,
 } from "../content/storage.js";
+import { fetchAllPublishedEvents } from "../content/supabaseApi.js";
 
 const categories = [
   "Technical",
@@ -24,6 +25,13 @@ export default function Events() {
   const [customEvents, setCustomEvents] = useState(() =>
     readFromLocalStorage("customEvents", [])
   );
+  const [supabaseEvents, setSupabaseEvents] = useState([]);
+
+  useEffect(() => {
+    fetchAllPublishedEvents()
+      .then((evs) => setSupabaseEvents(evs))
+      .catch(() => {});
+  }, []);
   // Stores the search query entered in the search box
   const [searchTerm, setSearchTerm] = useState("");
   // Stores the currently selected category dropdown filter
@@ -50,19 +58,23 @@ export default function Events() {
   // ----------------------------------------------------
   // Recalculates the event list only when customEvents, searchTerm, or selectedCategory changes
   const filteredEvents = useMemo(() => {
-    const all = getAllEvents();
+    const all = supabaseEvents.length > 0 ? supabaseEvents : getAllEvents();
     const query = searchTerm.trim().toLowerCase();
 
-    return all.filter((ev) => {
-      const matchesSearch =
-        ev.title.toLowerCase().includes(query) ||
-        (ev.organizer && ev.organizer.toLowerCase().includes(query));
-      const matchesCategory =
-        selectedCategory === "all" || ev.category === selectedCategory;
+    const now = new Date();
+    return all
+      .filter((ev) => {
+        const isUpcoming = new Date(ev.date) >= now;
+        const matchesSearch =
+          ev.title.toLowerCase().includes(query) ||
+          (ev.organizer && ev.organizer.toLowerCase().includes(query));
+        const matchesCategory =
+          selectedCategory === "all" || ev.category === selectedCategory;
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [customEvents, searchTerm, selectedCategory]);
+        return isUpcoming && matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+  }, [supabaseEvents, customEvents, searchTerm, selectedCategory]);
 
   // Handler to delete a user-created event cleanly using React state
   function handleDeleteEvent(eventId) {
@@ -80,9 +92,6 @@ export default function Events() {
         <div className="container">
           <div className="section-head">
             <h2>All Events</h2>
-            <p>
-              <Link to="/add-event">+ Add a new event</Link>
-            </p>
           </div>
 
           <div className="filter-bar">
