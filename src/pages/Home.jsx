@@ -93,10 +93,10 @@ export default function Home({ activeUser }) {
     const stuProfile = readFromLocalStorage(`studentProfile_${activeUser.email}`, {});
     const allEvents = supabaseEvents.length > 0 ? supabaseEvents : getAllEvents();
     const registeredIds = new Set(registrations.map((r) => r.event_id));
-    const recentUnregisteredEvents = allEvents.filter(
-      (ev) => !registeredIds.has(ev.id)
-    );
     const now = new Date();
+    const recentUnregisteredEvents = allEvents.filter(
+      (ev) => !registeredIds.has(ev.id) && new Date(ev.date) >= now
+    );
 
     // Build preferred categories from profile interests, past registrations, and saved events
     const preferredCategories = new Set(stuProfile.interests || []);
