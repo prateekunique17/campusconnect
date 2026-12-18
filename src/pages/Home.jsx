@@ -42,6 +42,7 @@ const CATEGORIES = [
 
 export default function Home({ activeUser }) {
   const [supabaseEvents, setSupabaseEvents] = useState([]);
+  const [loadedFromDb, setLoadedFromDb] = useState(false);
   const [registrations, setRegistrations] = useState([]);
   const [enquiries, setEnquiries] = useState([]);
   const [dbSavedIds, setDbSavedIds] = useState(null);
@@ -51,7 +52,8 @@ export default function Home({ activeUser }) {
   useEffect(() => {
     fetchAllPublishedEvents()
       .then((evs) => {
-        if (evs.length > 0) setSupabaseEvents(evs);
+        setSupabaseEvents(evs);
+        setLoadedFromDb(true);
       })
       .catch(() => {});
 
@@ -91,7 +93,7 @@ export default function Home({ activeUser }) {
         ? dbSavedIds
         : readFromLocalStorage(`savedEvents_${activeUser.email}`, []);
     const stuProfile = readFromLocalStorage(`studentProfile_${activeUser.email}`, {});
-    const allEvents = supabaseEvents.length > 0 ? supabaseEvents : getAllEvents();
+    const allEvents = loadedFromDb ? supabaseEvents : [];
     const registeredIds = new Set(registrations.map((r) => r.event_id));
     const now = new Date();
     const recentUnregisteredEvents = allEvents.filter(
@@ -522,7 +524,7 @@ export default function Home({ activeUser }) {
   // ----------------------------------------------------
   // 4. useMemo: Derives the top 3 featured events and categories
   // ----------------------------------------------------
-  const liveEvents = supabaseEvents.length > 0 ? supabaseEvents : eventsList;
+  const liveEvents = loadedFromDb ? supabaseEvents : [];
   const featuredEvents = useMemo(
     () =>
       liveEvents

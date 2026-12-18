@@ -26,10 +26,14 @@ export default function Events() {
     readFromLocalStorage("customEvents", [])
   );
   const [supabaseEvents, setSupabaseEvents] = useState([]);
+  const [loadedFromDb, setLoadedFromDb] = useState(false);
 
   useEffect(() => {
     fetchAllPublishedEvents()
-      .then((evs) => setSupabaseEvents(evs))
+      .then((evs) => {
+        setSupabaseEvents(evs);
+        setLoadedFromDb(true);
+      })
       .catch(() => {});
   }, []);
   // Stores the search query entered in the search box
@@ -58,7 +62,7 @@ export default function Events() {
   // ----------------------------------------------------
   // Recalculates the event list only when customEvents, searchTerm, or selectedCategory changes
   const filteredEvents = useMemo(() => {
-    const all = supabaseEvents.length > 0 ? supabaseEvents : getAllEvents();
+    const all = loadedFromDb ? supabaseEvents : [];
     const query = searchTerm.trim().toLowerCase();
 
     const now = new Date();
