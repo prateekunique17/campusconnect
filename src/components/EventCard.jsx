@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   formatDate,
@@ -9,6 +9,7 @@ import {
 import {
   saveEventForStudent,
   unsaveEventForStudent,
+  fetchRegistrationCounts,
 } from "../content/supabaseApi.js";
 import { showToast } from "../content/ToastContent.jsx";
 
@@ -20,6 +21,16 @@ export default function EventCard({ ev, onDelete }) {
   const [saved, setSaved] = useState(() =>
     storageKey ? readFromLocalStorage(storageKey, []).includes(ev.id) : false
   );
+  const [seatsLeft, setSeatsLeft] = useState(ev.seats);
+
+  useEffect(() => {
+    setSeatsLeft(ev.seats);
+    fetchRegistrationCounts([ev.id])
+      .then((counts) => {
+        setSeatsLeft(Math.max(0, ev.seats - (counts[ev.id] || 0)));
+      })
+      .catch(() => {});
+  }, [ev.id, ev.seats]);
 
   async function handleToggleSave() {
     if (!storageKey) return;
@@ -57,7 +68,7 @@ export default function EventCard({ ev, onDelete }) {
         <p className="meta">Date: {formatDate(ev.date)}</p>
         <p className="meta">Venue: {ev.venue}</p>
         <div className="card-foot">
-          <span className="seats">{ev.seats} seats left</span>
+          <span className="seats">{seatsLeft} seats left</span>
           <Link className="link-btn" to={`/events/${ev.id}`}>
             View details
           </Link>
