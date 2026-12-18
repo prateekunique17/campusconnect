@@ -32,9 +32,10 @@ function getCountdown(date) {
 
 export default function EventDetails() {
   const { id } = useParams();
-  const [event, setEvent] = useState(() => findEventById(id));
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [registration, setRegistration] = useState(null);
-  const [seatsLeft, setSeatsLeft] = useState(null);
+  const [regCount, setRegCount] = useState(0);
   const [relatedEvents, setRelatedEvents] = useState([]);
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [existingFeedback, setExistingFeedback] = useState(null);
@@ -47,6 +48,7 @@ export default function EventDetails() {
   );
 
   useEffect(() => {
+    setLoading(true);
     supabase
       .from("events")
       .select("*")
@@ -54,13 +56,12 @@ export default function EventDetails() {
       .maybeSingle()
       .then(({ data }) => {
         if (data) setEvent(data);
+        setLoading(false);
       });
 
     fetchRegistrationCounts([Number(id)])
       .then((counts) => {
-        if (event?.seats != null) {
-          setSeatsLeft(Math.max(0, event.seats - (counts[Number(id)] || 0)));
-        }
+        setRegCount(counts[Number(id)] || 0);
       })
       .catch(() => {});
 
@@ -107,6 +108,16 @@ export default function EventDetails() {
     return () => clearInterval(timer);
   }, [event?.date]);
 
+  if (loading) {
+    return (
+      <main className="container stu-page">
+        <div className="org-panel">
+          <p className="org-empty">Loading event details...</p>
+        </div>
+      </main>
+    );
+  }
+
   if (!event) {
     return (
       <main className="container stu-page">
@@ -121,7 +132,7 @@ export default function EventDetails() {
   }
 
   const isExpired = new Date(event.date) < new Date();
-  const displaySeats = seatsLeft !== null ? seatsLeft : event.seats;
+  const displaySeats = Math.max(0, event.seats - regCount);
   const fallbackPoster =
     "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80";
 
@@ -140,7 +151,7 @@ export default function EventDetails() {
       const created = await registerStudentForEvent(event, profile);
       setRegistration(created);
       const counts = await fetchRegistrationCounts([event.id]);
-      setSeatsLeft(Math.max(0, event.seats - (counts[event.id] || 0)));
+      setRegCount(counts[event.id] || 0);
       showToast(`Registered for ${event.title}!`);
     } catch (err) {
       showToast(err.message || "Registration failed.", true);
@@ -153,7 +164,7 @@ export default function EventDetails() {
       await cancelStudentRegistration(registration.id, activeUser.email);
       setRegistration(null);
       const counts = await fetchRegistrationCounts([event.id]);
-      setSeatsLeft(Math.max(0, event.seats - (counts[event.id] || 0)));
+      setRegCount(counts[event.id] || 0);
       showToast("Registration cancelled.");
     } catch (err) {
       showToast(err.message || "Could not cancel registration.", true);
