@@ -229,22 +229,24 @@ export default function Auth({ onLoginSuccess }) {
         </div>
 
         <div className="swiss-auth-card">
-          <div className="swiss-auth-tabs">
-            <button
-              className={`swiss-auth-tab ${isLogin ? "active" : ""}`}
-              type="button"
-              onClick={() => setTab("login")}
-            >
-              Sign In
-            </button>
-            <button
-              className={`swiss-auth-tab ${!isLogin ? "active" : ""}`}
-              type="button"
-              onClick={() => setTab("signup")}
-            >
-              Create Account
-            </button>
-          </div>
+          {!isAdminMode && (
+            <div className="swiss-auth-tabs">
+              <button
+                className={`swiss-auth-tab ${isLogin ? "active" : ""}`}
+                type="button"
+                onClick={() => setTab("login")}
+              >
+                Sign In
+              </button>
+              <button
+                className={`swiss-auth-tab ${!isLogin ? "active" : ""}`}
+                type="button"
+                onClick={() => setTab("signup")}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
           <div style={{ marginBottom: "20px" }}>
             <span className="swiss-eyebrow" style={{ marginBottom: "6px" }}>
